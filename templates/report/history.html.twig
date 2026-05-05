@@ -1,0 +1,183 @@
+{% extends 'base.html.twig' %}
+{% import "macros/widgets.html.twig" as widgets %}
+
+{% set page_title = 'export.async_history'|trans %}
+
+{% block main %}
+    {% embed '@theme/embeds/card.html.twig' with {fullsize: true} %}
+        {% block box_title %}
+            <i class="fas fa-history"></i>
+            {{ 'export.async_history'|trans }}
+        {% endblock %}
+        {% block box_body %}
+            {% if reports|length == 0 %}
+                {{ widgets.nothing_found() }}
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>{{ 'status'|trans }}</th>
+                                <th>{{ 'export'|trans }}</th>
+                                <th>{{ 'format'|trans }}</th>
+                                <th class="d-none d-md-table-cell">{{ 'created'|trans }}</th>
+                                <th class="d-none d-lg-table-cell">{{ 'export.async_completed'|trans }}</th>
+                                <th class="actions">{{ 'action'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                                <tr>
+                                    <td>
+                                        {% set statusColor = 'secondary' %}
+                                        {% set statusIcon = 'clock' %}
+                                        {% set statusText = report.status %}
+
+                                        {% if report.status == 'pending' %}
+                                            {% set statusColor = 'info' %}
+                                            {% set statusIcon = 'clock' %}
+                                            {% set statusText = 'export.async_pending'|trans %}
+                                        {% elseif report.status == 'processing' %}
+                                            {% set statusColor = 'primary' %}
+                                            {% set statusIcon = 'sync fa-spin' %}
+                                            {% set statusText = 'export.async_processing'|trans %}
+                                        {% elseif report.status == 'completed' %}
+                                            {% set statusColor = 'success' %}
+                                            {% set statusIcon = 'check-circle' %}
+                                            {% set statusText = 'export.async_completed'|trans %}
+                                        {% elseif report.status == 'failed' %}
+                                            {% set statusColor = 'danger' %}
+                                            {% set statusIcon = 'exclamation-circle' %}
+                                            {% set statusText = 'export.async_failed'|trans %}
+                                        {% endif %}
+
+                                        <span class="badge bg-{{ statusColor }}">
+                                            <i class="fas fa-{{ statusIcon }}"></i>
+                                            {{ statusText }}
+                                        </span>
+
+                                        {% if report.isProcessing() %}
+                                            <span class="ms-2 text-muted">
+                                                {{ report.progress }}%
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if report.reportName %}
+                                            {{ report.reportName }}
+                                        {% else %}
+                                            {{ report.type|capitalize }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            {{ report.format|upper }}
+                                        </span>
+                                    </td>
+                                    <td class="d-none d-md-table-cell">
+                                        {% if report.createdAt %}
+                                            {{ report.createdAt|date_time }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="d-none d-lg-table-cell">
+                                        {% if report.completedAt %}
+                                            {{ report.completedAt|date_time }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td class="actions">
+                                        {% if report.isCompleted() and not report.isExpired() %}
+                                            <a href="{{ path('report_download', {jobId: report.jobId}) }}"
+                                               class="btn btn-success btn-sm"
+                                               title="{{ 'export.download'|trans }}">
+                                                <i class="fas fa-download"></i>
+                                                {% if report.fileName %}
+                                                    <span class="d-none d-md-inline">{{ report.fileName }}</span>
+                                                {% endif %}
+                                            </a>
+                                        {% elseif report.isPending() or report.isProcessing() %}
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm report-cancel-btn"
+                                                    data-job-id="{{ report.jobId }}"
+                                                    title="{{ 'action.cancel'|trans }}">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        {% elseif report.isFailed() %}
+                                            {% if report.errorMessage %}
+                                                <span class="text-danger"
+                                                      data-bs-toggle="tooltip"
+                                                      title="{{ report.errorMessage }}">
+                                                    <i class="fas fa-info-circle"></i>
+                                                </span>
+                                            {% endif %}
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% if report.message %}
+                                    <tr>
+                                        <td colspan="6" class="small text-muted">
+                                            <i class="fas fa-info-circle"></i>
+                                            {{ report.message }}
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script type="text/javascript">
+        document.addEventListener('kimai.initialized', function() {
+            const ALERT = kimai.getPlugin('alert');
+            const API = kimai.getPlugin('api');
+
+            document.querySelectorAll('.report-cancel-btn').forEach(btn => {
+                btn.addEventListener('click', function(event) {
+                    const jobId = this.dataset.jobId;
+
+                    ALERT.question('{{ 'confirm.cancel'|trans }}', function(confirmed) {
+                        if (!confirmed) {
+                            return;
+                        }
+
+                        const cancelUrl = '{{ path('report_cancel', {jobId: 'JOB_ID'}) }}'.replace('JOB_ID', jobId);
+
+                        API.post(
+                            cancelUrl,
+                            {},
+                            function(result) {
+                                if (result.success) {
+                                    ALERT.success('{{ 'action.cancelled'|trans }}');
+                                    window.location.reload();
+                                } else {
+                                    ALERT.error(result.error || '{{ 'action.cancel.error'|trans }}');
+                                }
+                            },
+                            function(error) {
+                                ALERT.error('{{ 'action.cancel.error'|trans }}');
+                            }
+                        );
+                    });
+                });
+            });
+
+            function refreshPage() {
+                const hasProcessing = document.querySelector('[data-job-id]');
+                if (hasProcessing) {
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 5000);
+                }
+            }
+
+            refreshPage();
+        });
+    </script>
+{% endblock %}

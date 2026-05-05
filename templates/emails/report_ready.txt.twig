@@ -1,0 +1,16 @@
+{{ 'report.email.greeting'|trans({'%name%': user.displayName}, 'email') }}
+
+{{ 'report.email.body'|trans({}, 'email') }}
+
+{% if report_name %}
+{{ 'report.email.report_name'|trans({}, 'email') }}: {{ report_name }}
+{% endif %}
+{{ 'report.email.format'|trans({}, 'email') }}: {{ format|upper }}
+
+{{ 'report.email.download_button'|trans({}, 'email') }}: {{ absolute_url(download_url) }}
+
+{{ 'report.email.link_notice'|trans({}, 'email') }}
+
+{{ 'report.email.expiry_notice'|trans({}, 'email') }}
+
+{{ 'automated_email_dont_answer'|trans({}, 'email') }}

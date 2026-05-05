@@ -1,0 +1,37 @@
+{% extends 'emails/layout.html.twig' %}
+
+{% block title %}
+    {{ 'report.email.subject'|trans({}, 'email') }}
+{% endblock %}
+
+{% block body %}
+    <p>{{ 'report.email.greeting'|trans({'%name%': user.displayName}, 'email') }}</p>
+
+    <spacer size="16"></spacer>
+
+    <p>{{ 'report.email.body'|trans({}, 'email') }}</p>
+
+    <spacer size="16"></spacer>
+
+    {% if report_name %}
+        <p><strong>{{ 'report.email.report_name'|trans({}, 'email') }}:</strong> {{ report_name }}</p>
+    {% endif %}
+
+    <p><strong>{{ 'report.email.format'|trans({}, 'email') }}:</strong> {{ format|upper }}</p>
+
+    <spacer size="16"></spacer>
+
+    <table class="btn-primary" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+            <td>
+                <a href="{{ absolute_url(download_url) }}">{{ 'report.email.download_button'|trans({}, 'email') }}</a>
+            </td>
+        </tr>
+    </table>
+
+    <spacer size="16"></spacer>
+
+    <p><small>{{ 'report.email.link_notice'|trans({}, 'email') }}</small></p>
+
+    <p><small>{{ 'report.email.expiry_notice'|trans({}, 'email') }}</small></p>
+{% endblock %}
